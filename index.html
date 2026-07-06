@@ -1,0 +1,201 @@
+<!DOCTYPE html> <!-- Diz ao navegador que este arquivo é HTML5 -->
+<html lang="pt-br"> <!-- Início do HTML e define o idioma como português -->
+
+<head>
+    <meta charset="UTF-8"> <!-- Permite usar acentos e caracteres especiais -->
+    <title>Explica Fácil - IA</title> <!-- Nome que aparece na aba do navegador -->
+
+    <style>
+        /* Estilo geral da página */
+        body {
+            font-family: sans-serif; /* Fonte */
+            display: flex; /* Usa Flexbox */
+            flex-direction: column; /* Organiza os elementos em coluna */
+            align-items: center; /* Centraliza horizontalmente */
+            justify-content: center; /* Centraliza verticalmente */
+            height: 100vh; /* Ocupa toda a altura da tela */
+            background: #f0f4f8; /* Cor de fundo */
+            margin: 0; /* Remove margens */
+        }
+
+        /* Caixa principal */
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px; /* Bordas arredondadas */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); /* Sombra */
+            width: 90%;
+            max-width: 400px; /* Largura máxima */
+            text-align: center;
+        }
+
+        /* Campo onde o usuário digita */
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        /* Botão */
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        /* Aparência do botão quando estiver desativado */
+        button:disabled {
+            background: #ccc;
+        }
+
+        /* Área onde será mostrada a resposta */
+        #resultado {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 5px;
+            display: none; /* Começa escondido */
+            text-align: left;
+            line-height: 1.4;
+            font-size: 14px;
+        }
+
+        /* Mensagem "Pensando..." */
+        .loading {
+            color: #555;
+            font-style: italic;
+            display: none; /* Também começa escondida */
+            margin-top: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Caixa principal da aplicação -->
+<div class="card">
+
+    <!-- Título -->
+    <h2>Explica Fácil 🤖</h2>
+
+    <!-- Texto explicativo -->
+    <p>Digite um termo difícil que a IA explica:</p>
+
+    <!-- Campo onde o usuário digita -->
+    <input
+        type="text"
+        id="termo"
+        placeholder="Ex: Computação em Nuvem, CORS, API..."
+    >
+
+    <!-- Botão -->
+    <button id="btnExplorar">
+        Explicar agora
+    </button>
+
+    <!-- Mensagem enquanto espera a resposta -->
+    <div id="loading" class="loading">
+        Pensando... (isso pode levar uns segundos)
+    </div>
+
+    <!-- Aqui aparecerá a resposta da IA -->
+    <div id="resultado"></div>
+
+</div>
+
+<script>
+
+    // URL do Cloudflare Worker
+    // É para ele que o HTML envia a pergunta.
+    const URL_WORKER = "https://projetoexplicafacil.guaranijoao99.workers.dev/";
+
+    // Guarda o botão em uma variável
+    const btn = document.getElementById('btnExplorar');
+
+    // Guarda o campo de texto
+    const input = document.getElementById('termo');
+
+    // Guarda a área onde será exibida a resposta
+    const resDiv = document.getElementById('resultado');
+
+    // Guarda a mensagem "Pensando..."
+    const loadDiv = document.getElementById('loading');
+
+    // Executa quando o botão for clicado
+    btn.onclick = async () => {
+
+        // Pega o texto digitado
+        const termo = input.value.trim();
+
+        // Se estiver vazio, mostra um alerta
+        if (!termo)
+            return alert("Digite algo!");
+
+        // Desativa o botão para impedir vários cliques
+        btn.disabled = true;
+
+        // Esconde respostas antigas
+        resDiv.style.display = 'none';
+
+        // Mostra "Pensando..."
+        loadDiv.style.display = 'block';
+
+        try {
+
+            // Envia uma requisição POST para o Cloudflare Worker
+            const resp = await fetch(URL_WORKER, {
+
+                // Tipo da requisição
+                method: 'POST',
+
+                // Diz que estamos enviando um JSON
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+
+                // Corpo da requisição
+                // Envia o termo digitado
+                body: JSON.stringify({
+                    termo
+                })
+            });
+
+            // Converte a resposta do Worker para JSON
+            const dados = await resp.json();
+
+            // Mostra a resposta da IA
+            resDiv.innerText = dados.resposta || dados.erro;
+
+            // Exibe a caixa de resposta
+            resDiv.style.display = 'block';
+
+        } catch (e) {
+
+            // Caso ocorra algum erro de conexão
+            resDiv.innerText = "Erro ao conectar com a IA.";
+
+            resDiv.style.display = 'block';
+
+        } finally {
+
+            // Esconde a mensagem "Pensando..."
+            loadDiv.style.display = 'none';
+
+            // Reativa o botão
+            btn.disabled = false;
+        }
+    };
+
+</script>
+
+</body>
+</html>
